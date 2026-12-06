@@ -1,6 +1,6 @@
 {
   "name": "dsh-github-optimizer",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "GitHub 节点优选：扫描各 GitHub 域名的最优 IP 并写入 hosts，绕开 DNS 轮换、黑洞 IP 与证书不匹配。",
   "icon": "assets/icon.svg",
   "keywords": [
@@ -27,7 +27,8 @@
   "exports": {
     ".": {
       "default": "./lib/index.js"
-    }
+    },
+    "./client": "./lib/client.js"
   },
   "files": [
     "lib",
@@ -53,6 +54,14 @@
   "dsh": {
     "bundle": {
       "patch": "cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-commands",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ],
+      "platform": "web"
     }
   }
 }

@@ -23,6 +23,7 @@
 | `github_node_scan` | 扫描 10 个默认 GitHub 域名，逐 IP 多轮探测（TCP → 严格 TLS → 状态码），按通过率、延迟排序。只读。 |
 | `github_node_apply` | 把优选结果写入 hosts 托管块：自动备份、刷新 DNS 缓存、写后逐条复验。可 `dryRun` 预览。 |
 | `github_node_status` | 读取当前托管的 hosts 条目。只读。 |
+| `github_node_restore` | 把 hosts 整份还原到优化前的快照；没优化过就什么都不做。 |
 
 默认覆盖的域名：
 
@@ -34,6 +35,24 @@ live.github.com / collector.github.com
 ```
 
 `gist.github.com` 不在默认集合里：它是独立服务，IP 不在 `140.82.x` 段，且当前大面积不可用。
+
+## 一键按钮（可选）
+
+除了让 agent 调工具，插件还带一个按钮，自己就能用：
+
+- **网络不通时点一下** → 后台扫描 + 写入 hosts，按钮变成「恢复 GitHub」
+- **再点一下** → 把 hosts 整份还原成优化前的样子（有备份就整文件回写，备份丢了就只摘托管块）
+
+**按钮放哪由你定**：设置 → 插件 → GitHub 优化器，四选一，改完立即生效，不用重启。
+
+| 位置 | 实际落点 |
+| --- | --- |
+| 对话顶栏右侧 | `conversation.session.header.utilities` |
+| 输入框上方 | `conversation.composer.dock` |
+| 右下角悬浮球 | `shell.overlay` |
+| 左侧栏 | `sidebar.panellist` |
+
+按钮状态直接反映真实情况：如果 hosts 里已经有托管块（哪怕是 `github_node_apply` 写的、或状态文件丢过），它会显示成「恢复」，不会假装没事。
 
 ## 安装
 
