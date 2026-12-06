@@ -130,3 +130,4 @@ github_node_apply  { rounds: 3 }          # 扫描 + 写入 + 复验
 ## License
 
 MIT
+> 首次安装或升级到带按钮的版本后，重启一次 DSH，浏览器里的按钮才会加载（宿主启动时才读 `dsh.client`）。之后换位置、优化、还原都不用再重启。

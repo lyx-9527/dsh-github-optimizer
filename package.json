@@ -59,11 +59,14 @@
     },
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-ui-commands",
+        "@deepseek-ai/dsh-api-gateway",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-plugin-manager",
-        "@deepseek-ai/dsh-client-ui-renderer"
+        "@deepseek-ai/dsh-client-ui-primitives"
       ],
-      "platform": "web"
+      "platform": "web",
+      "immediately": true
     }
   }
 }
