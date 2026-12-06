@@ -1,0 +1,15 @@
+# dsh-github-optimizer 的 bundle patch —— 把本插件挂进 DSH 配置树
+#
+# 约定：
+#   - id 必须与包名一致（商城预检按它比对 entry ID）
+#   - name 写包名，DSH 解析 package.json 的 main 得到宿主半侧入口
+- insert:
+    - id: dsh-github-optimizer
+      name: 'dsh-github-optimizer'
+      config:
+        # 备份目录留空时用 <DSH_HOME>/gh-optimizer/backups
+        backupDir: ''
+        # 单次探测超时（毫秒）
+        timeoutMs: 6000
+        # 扫描并发
+        concurrency: 6

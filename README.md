@@ -1,0 +1,113 @@
+# dsh-github-optimizer
+
+给 [DeepSeek Harness](https://github.com/deepseek-ai) 用的 GitHub 节点优选插件：自动扫描 GitHub 各域名的最优 IP，写进 hosts，绕开 DNS 轮换、黑洞 IP 和证书不匹配这三个坑。
+
+> 一句话：**不是"找个快 IP"，而是按域名的证书和服务语义选出唯一可用 IP，并保证它不会拖慢客户端。**
+
+## 为什么需要它
+
+在国内网络环境里，GitHub 的"打不开"通常由三件互不相干的事叠加而成，本机 DNS 一个都解决不了：
+
+1. **DNS 轮换到黑洞 IP。** 同一个域名的多个边缘 IP 里，有一部分已经进了黑洞窗口（TCP 连得上、握手后就超时）。本机 DNS 每次随机给一个，于是时好时坏。
+2. **证书只覆盖 `*.github.com`。** 部分边缘节点（如 `20.205.243.x` 段）只发 `CN=*.github.com`，通配符**不匹配裸域名 `github.com`**。把这类 IP 钉进 hosts，`git clone` 会直接报
+   `SSL: no alternative certificate subject name matches target hostname 'github.com'`；
+   而浏览器在某些路径下会放行，于是表现为"网页能开、git 打不开"。
+3. **一个域名钉多条 IP 反而更慢。** `getaddrinfo` 会轮换返回顺序，客户端顺序尝试：首个死 IP 让每次请求白等 6 秒以上；git 还可能连到证书不匹配那台直接失败。
+
+本插件按域名逐个用**严格 TLS 校验 + 该域名自己的正常状态码**多轮探测，最后每个域名只保留一条最稳的 IP。
+
+## 功能
+
+| 工具 | 作用 |
+| --- | --- |
+| `github_node_scan` | 扫描 10 个默认 GitHub 域名，逐 IP 多轮探测（TCP → 严格 TLS → 状态码），按通过率、延迟排序。只读。 |
+| `github_node_apply` | 把优选结果写入 hosts 托管块：自动备份、刷新 DNS 缓存、写后逐条复验。可 `dryRun` 预览。 |
+| `github_node_status` | 读取当前托管的 hosts 条目。只读。 |
+
+默认覆盖的域名：
+
+```
+github.com / www.github.com / api.github.com / codeload.github.com
+github.githubassets.com / raw.githubusercontent.com
+objects.githubusercontent.com / avatars.githubusercontent.com
+live.github.com / collector.github.com
+```
+
+`gist.github.com` 不在默认集合里：它是独立服务，IP 不在 `140.82.x` 段，且当前大面积不可用。
+
+## 安装
+
+本插件只支持 Windows（要写 `C:\Windows\System32\drivers\etc\hosts`），且 DSH 需要以管理员身份运行。
+
+```bash
+# 在 DSH 的 profile 目录里
+npm install dsh-github-optimizer
+```
+
+或者从源码装：
+
+```bash
+git clone <this-repo> dsh-github-optimizer
+cd dsh-github-optimizer
+```
+
+然后在 DSH 的 **设置 → 插件** 里启用 `dsh-github-optimizer`（bundle patch 会自动把它挂进配置树）。
+
+## 用法
+
+装好后直接对 agent 说"优化一下 GitHub 节点"，或手动调用：
+
+```
+github_node_scan   { rounds: 3 }          # 先看每域名选出来的 IP
+github_node_apply  { dryRun: true }       # 预览要写什么
+github_node_apply  { rounds: 3 }          # 扫描 + 写入 + 复验
+```
+
+写入后 hosts 里会多出这样一段（下一次写入会整体替换）：
+
+```
+# >>> dsh-github-optimizer >>>
+# 由 dsh-github-optimizer 生成于 2026-12-06T09:52:11.000Z —— 手工改会被下次写入覆盖
+## 一个域名只钉一个 IP：多 IP 时客户端会轮换，首个死 IP 会让每次请求白等数秒
+140.82.121.4	github.com
+20.27.177.116	api.github.com
+57.155.223.241	codeload.github.com
+185.199.111.215	github.githubassets.com
+185.199.111.133	raw.githubusercontent.com
+185.199.110.133	objects.githubusercontent.com
+185.199.109.133	avatars.githubusercontent.com
+185.199.111.133	live.github.com
+185.199.109.133	collector.github.com
+# <<< dsh-github-optimizer <<<
+```
+
+## 配置
+
+`cordis.patch.yml` 里可调（也可以在插件详情页覆盖）：
+
+| 键 | 默认 | 说明 |
+| --- | --- | --- |
+| `backupDir` | `<DSH_HOME>/gh-optimizer/backups` | hosts 备份目录；每次写入前自动备份 |
+| `hostsPath` | `C:\Windows\System32\drivers\etc\hosts` | 目标 hosts 文件 |
+| `timeoutMs` | `6000` | 单次探测超时 |
+| `concurrency` | `6` | 域名内并发；不建议调高（并发探测会把边缘节点打出限速） |
+
+## 设计要点（踩过的坑）
+
+- **严格证书校验不能关。** `rejectUnauthorized: false` 会让只发 `*.github.com` 的边缘被误判为可用，写进 hosts 后 git 立刻失败。
+- **状态码要按域名分别定义。** `codeload.github.com` 正常回 301，`github.com` 必须 200。拿"有响应"当可用，会把任意 Host 都回 301 的机器选进来。
+- **域名之间串行、域名内限并发。** 并发探测会互相拖累，测出来的延迟全是假的。
+- **一个域名一条 IP。** 多 IP 的 hosts 条目会让客户端在死 IP 上轮换，比不钉还慢。
+- **写后复验。** 边缘 IP 可能在几分钟内进黑洞窗口，写进去就死的条目必须当场发现。
+- **托管块可整体替换。** 用 `# >>> ... >>>` / `# <<< ... <<<` 标记包裹，重跑不会堆叠。
+
+## 已知限制
+
+- 只支持 Windows（hosts 路径与 `ipconfig /flushdns`）。
+- 需要管理员权限写 hosts；非管理员会返回明确错误而不是静默失败。
+- 候选 IP 池是内置的常用段 + 本机 DNS 结果；GitHub 换边缘段时需要更新 `DOMAINS[*].pool`。
+- 不处理 SNI 阻断：如果链路对特定 SNI 直接 RST，换任何 IP 都没用，本插件不会假装能修好。
+
+## License
+
+MIT

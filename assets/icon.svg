@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="dsh-github-optimizer">
+  <rect width="64" height="64" rx="14" fill="#0d1117"/>
+  <circle cx="32" cy="32" r="15" fill="none" stroke="#39d353" stroke-width="3"/>
+  <path d="M17 32h30M32 17c4.5 4.4 7 9.5 7 15s-2.5 10.6-7 15c-4.5-4.4-7-9.5-7-15s2.5-10.6 7-15z"
+        fill="none" stroke="#39d353" stroke-width="2.4"/>
+  <circle cx="32" cy="32" r="3.4" fill="#39d353"/>
+</svg>
