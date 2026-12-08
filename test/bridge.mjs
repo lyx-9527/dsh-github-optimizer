@@ -112,8 +112,8 @@ check('工具总数 4', tools.length === 4, tools.map((t) => t.name).join(', '))
 let r = await call('GET', 'status');
 check('初始 status', r.status === 200 && r.body.ok, `phase=${r.body?.phase}`);
 check('初始未优化', r.body.phase === 'idle', r.body.phase);
-check('默认按钮位置 header', r.body.config?.buttonPlacement === 'header', r.body.config?.buttonPlacement);
-check('四种位置都给前端', Array.isArray(r.body.placements) && r.body.placements.length === 4);
+check('默认按钮位置 none', r.body.config?.buttonPlacement === 'none', r.body.config?.buttonPlacement);
+check('五种位置都给前端', Array.isArray(r.body.placements) && r.body.placements.length === 5, r.body.placements?.length);
 
 // 3) 切换按钮位置并持久化
 r = await call('POST', 'config', { buttonPlacement: 'floating' });
