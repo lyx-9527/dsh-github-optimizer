@@ -104,7 +104,7 @@ function call(method, endpoint, body) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 1) 路由与工具都注册上了
-check('四条 bridge 路由', routes.size === 4, [...routes.keys()].join(', '));
+check('五条 bridge 路由', routes.size === 5, [...routes.keys()].join(', '));
 check('多出 github_node_restore 工具', tools.some((t) => t.name === 'github_node_restore'));
 check('工具总数 4', tools.length === 4, tools.map((t) => t.name).join(', '));
 
@@ -150,6 +150,26 @@ if (terminal) {
     check('托管块已写入', hosts.includes('>>> dsh-github-optimizer >>>'));
     check('用户原条目保留', hosts.includes('127.0.0.1 pokebonk.com'));
     check('备份存在', !!terminal.backupPath && existsSync(terminal.backupPath), terminal.backupPath);
+
+    // 5.5) 已优化态再点「更新节点」：重写块、换新快照、最初恢复点不动
+    {
+      const origBackup = JSON.parse(readFileSync(join(work, 'state', 'state.json'), 'utf8')).backupPath;
+      const rr = await call('POST', 'refresh', { rounds: 1 });
+      check('refresh 已启动', rr.body?.ok === true, JSON.stringify(rr.body).slice(0, 100));
+      const tStart = Date.now();
+      while (Date.now() - tStart < 240000) {
+        await sleep(1500);
+        const st = await call('GET', 'status');
+        if (st.body.phase !== 'optimizing') break;
+      }
+      const stFile = JSON.parse(readFileSync(join(work, 'state', 'state.json'), 'utf8'));
+      const hosts2 = readFileSync(hostsFile, 'utf8');
+      check('refresh 后回到优化态', stFile.phase === 'optimized', stFile.phase);
+      check('refresh 留下新快照', Boolean(stFile.snapshotPath) && existsSync(stFile.snapshotPath));
+      check('refresh 没换掉最初恢复点', stFile.backupPath === origBackup, `${stFile.backupPath} vs ${origBackup}`);
+      check('refresh 后托管块还在', hosts2.includes('>>> dsh-github-optimizer >>>'));
+      check('refresh 后用户条目还在', hosts2.includes('127.0.0.1 pokebonk.com'));
+    }
 
     // 6) 再点一下：恢复
     r = await call('POST', 'restore', {});
