@@ -130,7 +130,7 @@ check('空转恢复', r.body?.ok === true && r.body.mode === undefined, `mode=${
 check('hosts 未被改动', readFileSync(hostsFile, 'utf8') === before);
 
 // 5) 一键优化：立刻返回 started，后台跑；等到终态
-r = await call('POST', 'optimize', { rounds: 1 });
+r = await call('POST', 'optimize', { rounds: 1, sites: ['github'] });
 check('optimize 立即返回', r.body?.ok === true && (r.body.started === true || r.body.already === true), JSON.stringify(r.body).slice(0, 120));
 const t0 = Date.now();
 let terminal = null;
@@ -154,7 +154,7 @@ if (terminal) {
     // 5.5) 已优化态再点「更新节点」：重写块、换新快照、最初恢复点不动
     {
       const origBackup = JSON.parse(readFileSync(join(work, 'state', 'state.json'), 'utf8')).backupPath;
-      const rr = await call('POST', 'refresh', { rounds: 1 });
+      const rr = await call('POST', 'refresh', { rounds: 1, sites: ['github'] });
       check('refresh 已启动', rr.body?.ok === true, JSON.stringify(rr.body).slice(0, 100));
       const tStart = Date.now();
       while (Date.now() - tStart < 240000) {

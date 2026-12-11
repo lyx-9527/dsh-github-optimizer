@@ -1,6 +1,16 @@
 # dsh-github-optimizer
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai) 用的 GitHub 节点优选插件：自动扫描 GitHub 各域名的最优 IP，写进 hosts，绕开 DNS 轮换、黑洞 IP 和证书不匹配这三个坑。
+给 [DeepSeek Harness](https://github.com/deepseek-ai) 用的网络节点优选插件：自动扫描各站点的最优 IP，写进 hosts，绕开 DNS 轮换、黑洞 IP 和证书不匹配这三个坑。
+
+覆盖三组站点（可在配置里只选一部分）：
+
+| 分组 | 域名 |
+| --- | --- |
+| **GitHub** | github.com / www / api / codeload / assets / raw / objects / avatars / live / collector |
+| **PokéCatch** | pokecatch-online.app / www / static.cloudflareinsights.com / netlify / supabase |
+| **通用源** | registry.npmjs.org / pypi.org / files.pythonhosted.org / cdn.jsdelivr.net / unpkg.com / cdnjs.cloudflare.com / hf-mirror.com |
+
+> 没收录的：`huggingface.co`（SNI 级阻断，hosts 救不了，请用 `hf-mirror.com`）、Docker Hub（DNS 返回黑洞 IP，需代理）、`gist.github.com`（独立服务，IP 不在 140.82 段）。
 
 > 一句话：**不是"找个快 IP"，而是按域名的证书和服务语义选出唯一可用 IP，并保证它不会拖慢客户端。**
 
@@ -25,16 +35,12 @@
 | `github_node_status` | 读取当前托管的 hosts 条目。只读。 |
 | `github_node_restore` | 把 hosts 整份还原到优化前的快照；没优化过就什么都不做。 |
 
-默认覆盖的域名：
+**只收录实测通过的域名**，且每个域名的「正常状态码」不同：github.com 必须 200，www 会 301 到 github.com，codeload 301 也正常，supabase 根路径就是 404，`static.cloudflareinsights.com` 根路径超时、只服务 `/cdn-cgi/...`。这些规格都写在 `lib/index.js` 的 `DOMAINS` 表里，测试 `test/sites.mjs` 把它们钉成契约。
 
-```
-github.com / www.github.com / api.github.com / codeload.github.com
-github.githubassets.com / raw.githubusercontent.com
-objects.githubusercontent.com / avatars.githubusercontent.com
-live.github.com / collector.github.com
-```
+两条实测教训（0.3.0 起的行为）：
 
-`gist.github.com` 不在默认集合里：它是独立服务，IP 不在 `140.82.x` 段，且当前大面积不可用。
+1. **网络抖一下就整站不钉**太可惜：没有全轮通过的候选时，会挑一个通过过的补一次确认探测，确认也过才用。
+2. **写后复验不过的条目绝不能留**：留着死 IP 比不钉更糟（每次请求白等 6 秒）。复验失败会先重试一次，还不过就从 hosts 摘掉，状态里单独列在 `failed`，界面上能看见是哪几个。
 
 ## 一键按钮（可选）
 

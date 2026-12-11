@@ -1,6 +1,6 @@
 {
   "name": "dsh-github-optimizer",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "GitHub 节点优选：扫描各 GitHub 域名的最优 IP 并写入 hosts，绕开 DNS 轮换、黑洞 IP 与证书不匹配。",
   "icon": "assets/icon.svg",
   "keywords": [
