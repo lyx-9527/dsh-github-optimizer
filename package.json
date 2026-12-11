@@ -1,6 +1,6 @@
 {
   "name": "dsh-github-optimizer",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "网络节点优化：GitHub / PokéCatch / 通用源（npm、PyPI、CDN、HF 镜像）一键优选 IP 写入 hosts；设置侧栏有独立入口，可再点一次还原。",
   "icon": "assets/icon.svg",
   "keywords": [
@@ -70,5 +70,8 @@
       "platform": "web",
       "immediately": true
     }
+  },
+  "scripts": {
+    "test": "node test/paths.mjs && node test/groups.mjs && node test/custom.mjs && node test/sites.mjs && node test/custom-bridge.mjs && node test/bridge.mjs && node test/ui-slots.mjs"
   }
 }
