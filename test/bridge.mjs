@@ -104,7 +104,8 @@ function call(method, endpoint, body) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 1) 路由与工具都注册上了
-check('五条 bridge 路由', routes.size === 5, [...routes.keys()].join(', '));
+check('七条 bridge 路由（含自定义网址）', routes.size === 7, [...routes.keys()].join(', '));
+check('自定义网址路由已注册', routes.has(`${PREFIX}/custom/add`) && routes.has(`${PREFIX}/custom/remove`), 'custom/add + custom/remove');
 check('多出 github_node_restore 工具', tools.some((t) => t.name === 'github_node_restore'));
 check('工具总数 4', tools.length === 4, tools.map((t) => t.name).join(', '));
 
