@@ -1,7 +1,7 @@
 {
   "name": "dsh-github-optimizer",
-  "version": "0.3.0",
-  "description": "GitHub 节点优选：扫描各 GitHub 域名的最优 IP 并写入 hosts，绕开 DNS 轮换、黑洞 IP 与证书不匹配。",
+  "version": "0.3.1",
+  "description": "网络节点优化：GitHub / PokéCatch / 通用源（npm、PyPI、CDN、HF 镜像）一键优选 IP 写入 hosts；设置侧栏有独立入口，可再点一次还原。",
   "icon": "assets/icon.svg",
   "keywords": [
     "dsh",
@@ -63,7 +63,9 @@
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-plugin-manager",
-        "@deepseek-ai/dsh-client-ui-primitives"
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-general"
       ],
       "platform": "web",
       "immediately": true
